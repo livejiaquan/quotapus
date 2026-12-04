@@ -1,6 +1,6 @@
 {
   "$comment": "Quotapus pricing supplement (bundled with the app; never fetched from OpenUsage). Prices Cursor-native models that no public catalog carries, supplies fast-variant multipliers the catalogs omit, and maps provider log/CSV model slugs to canonical pricing keys (LiteLLM keys, models.dev ids, or entries in this file). Cursor Router rows name the routed model in prose instead of a slug ('Opus 5 (Auto Balanced)'), so those labels get alias rules too. Rates are USD per million tokens. Sources: https://cursor.com/docs/models-and-pricing.md for Cursor-native entries; https://platform.claude.com/docs/en/about-claude/pricing for Claude Fable 5.1; https://developers.openai.com/api/docs/models/daybreak-blue-latest and https://developers.openai.com/api/docs/pricing for Daybreak aliases and rates; https://docs.z.ai/guides/overview/pricing for GLM 5.3.",
-  "updated_at": "2026-10-20T00:00:00Z",
+  "updated_at": "2026-12-03T00:00:00Z",
   "pricing": {
     "auto": {
       "input_per_million": 1.25,
@@ -209,11 +209,11 @@
       "output_per_million": 22.5
     },
     "gpt-5.6-sol": {
-      "$comment": "OpenAI GPT-5.6 Sol promotional rates from https://developers.openai.com/api/docs/pricing, available at least through November 21, 2026.",
-      "input_per_million": 4.0,
-      "cache_write_per_million": 5.0,
-      "cache_read_per_million": 0.4,
-      "output_per_million": 20.0
+      "$comment": "OpenAI GPT-5.6 Sol standard rates from https://developers.openai.com/api/docs/pricing (the launch promotion ended in November 2026). Cache write is the 30-minute write rate.",
+      "input_per_million": 5.0,
+      "cache_write_per_million": 6.25,
+      "cache_read_per_million": 0.5,
+      "output_per_million": 30.0
     },
     "gpt-6-astra": {
       "$comment": "OpenAI GPT-6 Astra official rates (developers.openai.com/api/docs/models/gpt-6-astra). Cache write is 1.25x input; cache read is 0.1x. Fast mode is 2x. Public catalogs have not added it yet.",
@@ -269,19 +269,40 @@
       "cache_read_per_million": 0.075,
       "output_per_million": 3.75
     },
-    "gemini-3.8-flash": {
-      "$comment": "Google Gemini 3.8 Flash introductory API rates through 2026-12-31 (https://ai.google.dev/gemini-api/docs/pricing), also listed by models.dev. Cursor's table lists output at $3.50; use Google's $3.75 API rate, consistent with Gemini 3.7. Bundled catalogs do not carry this model yet. Cache write is unpublished, so it defaults to input.",
-      "input_per_million": 0.75,
-      "cache_write_per_million": 0.75,
-      "cache_read_per_million": 0.075,
-      "output_per_million": 3.75
-    },
     "gemini-4-argon": {
-      "$comment": "Google Gemini 4 Argon introductory API rates through 2026-11-30 (https://ai.google.dev/gemini-api/docs/pricing), also listed by Cursor. From 2026-12-01 Google lists $4 input / $20 output / $0.20 cache read; update this entry when those rates take effect. Bundled catalogs do not carry Argon yet. Only implicit caching is supported; cache write uses the existing input-rate default.",
-      "input_per_million": 2.0,
-      "cache_write_per_million": 2.0,
-      "cache_read_per_million": 0.1,
-      "output_per_million": 10.0
+      "$comment": "Google Gemini 4 Argon standard API rates from https://ai.google.dev/gemini-api/docs/pricing (introductory rates ended 2026-11-30). Argon is deprecated; from 2026-12-15 requests route to Gemini 4 Carbon at the same rates. Only implicit caching is supported; cache write uses the input rate.",
+      "input_per_million": 4.0,
+      "cache_write_per_million": 4.0,
+      "cache_read_per_million": 0.2,
+      "output_per_million": 20.0
+    },
+    "gemini-4-carbon": {
+      "$comment": "Google Gemini 4 Carbon API rates from https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-03). Public catalogs carry it only under provider prefixes. Only implicit caching is supported; cache write uses the input rate.",
+      "input_per_million": 4.0,
+      "cache_write_per_million": 4.0,
+      "cache_read_per_million": 0.2,
+      "output_per_million": 20.0
+    },
+    "gemini-4-neon": {
+      "$comment": "Google Gemini 4 Neon API rates from https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-03). Public catalogs carry it only under provider prefixes. Only implicit caching is supported; cache write uses the input rate.",
+      "input_per_million": 3.0,
+      "cache_write_per_million": 3.0,
+      "cache_read_per_million": 0.15,
+      "output_per_million": 15.0
+    },
+    "gemini-4-hydrogen": {
+      "$comment": "Google Gemini 4 Hydrogen API rates from https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-03). Public catalogs carry it only under provider prefixes. Only implicit caching is supported; cache write uses the input rate.",
+      "input_per_million": 1.5,
+      "cache_write_per_million": 1.5,
+      "cache_read_per_million": 0.075,
+      "output_per_million": 7.5
+    },
+    "glm-5.2": {
+      "$comment": "Z.ai's published GLM-5.2 rates (docs.z.ai pricing). The catalogs now list many resellers under glm-5.2 at different prices, so this entry pins the first-party rate. Cache storage is free, so cache writes bill at the input rate.",
+      "input_per_million": 1.4,
+      "cache_write_per_million": 1.4,
+      "cache_read_per_million": 0.26,
+      "output_per_million": 4.4
     }
   },
   "fast_multipliers": {
@@ -301,9 +322,28 @@
     "gpt-6-sol": 2.0,
     "gpt-6-luna": 2.0,
     "gpt-5.6-terra": 2.0,
-    "gpt-5.6-luna": 2.0
+    "gpt-5.6-luna": 2.0,
+    "gpt-6.2-astra": 2.0,
+    "gpt-6.2-sol": 2.0,
+    "gpt-6.1-terra": 2.0,
+    "claude-opus-4-6": 6.0
   },
   "alias_rules": [
+    { "pattern": "^gemini-4-carbon(?:-(?:preview))?(?:-(?:none|n|low|medium|high|xhigh))?(?:-(?:preview))?$", "canonical": "gemini-4-carbon" },
+    { "pattern": "(?i)^Gemini 4 Carbon(?: \\((?:None|Low|Medium|High|XHigh|Preview)\\))?$", "canonical": "gemini-4-carbon" },
+    { "pattern": "^gemini-4-neon(?:-(?:preview))?(?:-(?:none|n|low|medium|high|xhigh))?(?:-(?:preview))?$", "canonical": "gemini-4-neon" },
+    { "pattern": "(?i)^Gemini 4 Neon(?: \\((?:None|Low|Medium|High|XHigh|Preview)\\))?$", "canonical": "gemini-4-neon" },
+    { "pattern": "^gemini-4-hydrogen(?:-(?:preview))?(?:-(?:none|n|low|medium|high|xhigh))?(?:-(?:preview))?$", "canonical": "gemini-4-hydrogen" },
+    { "pattern": "(?i)^Gemini 4 Hydrogen(?: \\((?:None|Low|Medium|High|XHigh|Preview)\\))?$", "canonical": "gemini-4-hydrogen" },
+    { "pattern": "^gpt-6\\.2-astra(?:-(?:none|low|medium|high|xhigh|max|ultra))?-fast$", "canonical": "gpt-6.2-astra-fast" },
+    { "pattern": "^gpt-6\\.2-astra(?:-(?:none|low|medium|high|xhigh|max|ultra))?$", "canonical": "gpt-6.2-astra" },
+    { "pattern": "(?i)^GPT-6\\.2 Astra \\(Auto[^)]*\\)$", "canonical": "gpt-6.2-astra" },
+    { "pattern": "^gpt-6\\.2-sol(?:-(?:none|low|medium|high|xhigh|max|ultra))?-fast$", "canonical": "gpt-6.2-sol-fast" },
+    { "pattern": "^gpt-6\\.2-sol(?:-(?:none|low|medium|high|xhigh|max|ultra))?$", "canonical": "gpt-6.2-sol" },
+    { "pattern": "(?i)^GPT-6\\.2 Sol \\(Auto[^)]*\\)$", "canonical": "gpt-6.2-sol" },
+    { "pattern": "^gpt-6\\.1-terra(?:-(?:none|low|medium|high|xhigh|max|ultra))?-fast$", "canonical": "gpt-6.1-terra-fast" },
+    { "pattern": "^gpt-6\\.1-terra(?:-(?:none|low|medium|high|xhigh|max|ultra))?$", "canonical": "gpt-6.1-terra" },
+    { "pattern": "(?i)^GPT-6\\.1 Terra \\(Auto[^)]*\\)$", "canonical": "gpt-6.1-terra" },
     { "pattern": "^agent_review$", "canonical": "gpt-5.4" },
     { "pattern": "^default$", "canonical": "auto" },
     { "pattern": "^auto$", "canonical": "auto" },
@@ -465,6 +505,9 @@
   ],
   "fallback_models": {
     "codex": [
+      "gpt-6.2-astra",
+      "gpt-6.2-sol",
+      "gpt-6.1-terra",
       "gpt-6-astra",
       "gpt-6.1-sol",
       "gpt-6-sol",
@@ -509,8 +552,7 @@
       "o3-mini",
       "o1",
       "o1-pro",
-      "o1-mini",
-      "codex-mini-latest"
+      "o1-mini"
     ]
   }
 }

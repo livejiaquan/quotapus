@@ -92,9 +92,12 @@ final class ModelPricingTests: XCTestCase {
         }
     }
 
-    func testGemini38FlashEffortAndRouterAliasesUseBundledAPIRates() throws {
+    func testGemini38FlashEffortAndRouterAliasesUseTheCatalogRates() throws {
         let pricing = TestPricing.bundled
-        let expected = rates(0.75, 3.75, cacheWrite: 0.75, cacheRead: 0.075)
+        // Google raises the introductory rates on 2027-01-01, so the supplement only aliases the
+        // model and leaves its price to the hourly-refreshed catalog (bundled snapshot offline).
+        XCTAssertNil(pricing.supplement.pricing["gemini-3.8-flash"])
+        let expected = try XCTUnwrap(pricing.resolve(model: "gemini-3.8-flash"))
         let canonical = "gemini-3.8-flash"
         let variants = [
             canonical, "gemini-3.8-flash-preview",
@@ -109,15 +112,22 @@ final class ModelPricingTests: XCTestCase {
             XCTAssertEqual(pricing.supplement.canonicalName(for: model), canonical, model)
             XCTAssertEqual(pricing.resolve(model: model), expected, model)
         }
-
-        // The supplement must work on first launch, without a live catalog refresh.
-        let offline = ModelPricing(
-            supplement: pricing.supplement, primary: PricingCatalog(), secondary: PricingCatalog()
-        )
-        XCTAssertEqual(offline.resolve(model: "gemini-3.8-flash-high"), expected)
         for model in ["gemini-3.8-flash-bogus", "gemini-3.8-flash-high-fast", "gemini-3.8-pro-high"] {
             XCTAssertNil(pricing.supplement.canonicalName(for: model), model)
-            XCTAssertNil(offline.resolve(model: model), model)
+        }
+    }
+
+    func testGemini4CarbonNeonAndHydrogenAliasesUseGooglesRates() throws {
+        let pricing = TestPricing.bundled
+        for (canonical, label, expected) in [
+            ("gemini-4-carbon", "Carbon", rates(4, 20, cacheWrite: 4, cacheRead: 0.2)),
+            ("gemini-4-neon", "Neon", rates(3, 15, cacheWrite: 3, cacheRead: 0.15)),
+            ("gemini-4-hydrogen", "Hydrogen", rates(1.5, 7.5, cacheWrite: 1.5, cacheRead: 0.075))
+        ] {
+            for model in [canonical, "\(canonical)-high", "\(canonical)-preview-low", "Gemini 4 \(label)", "Gemini 4 \(label) (High)"] {
+                XCTAssertEqual(pricing.supplement.canonicalName(for: model), canonical, model)
+                XCTAssertEqual(pricing.resolve(model: model), expected, model)
+            }
         }
     }
 

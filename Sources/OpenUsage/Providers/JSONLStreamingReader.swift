@@ -25,11 +25,8 @@ enum JSONLStreamingReader {
         if let upTo {
             precondition(upTo >= startingAt)
         }
-        let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
-        defer { try? handle.close() }
-        if startingAt > 0 {
-            try handle.seek(toOffset: UInt64(startingAt))
-        }
+        // Offsets count decompressed bytes for `.zst` logs, which can only be read from the start.
+        let reader = try LogChunkReader(path: path, startingAt: startingAt)
 
         var state = initialState
         var items: [Item] = []
@@ -76,7 +73,7 @@ enum JSONLStreamingReader {
             try Task.checkCancellation()
             let readCount = upTo.map { min(readChunkBytes, max(0, $0 - streamOffset)) } ?? readChunkBytes
             guard readCount > 0,
-                  let chunk = try handle.read(upToCount: readCount),
+                  let chunk = try reader.read(upToCount: readCount),
                   !chunk.isEmpty
             else { break }
             readAnyBytes = true

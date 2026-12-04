@@ -115,7 +115,12 @@ enum CodexUsagePricing {
     }
 
     static func ultrafastMultiplier(base: String) -> Double? {
-        base == "gpt-6-astra" ? 6 : nil
+        switch base {
+        case "gpt-6-astra": return 6
+        // OpenAI charges 3x Standard for GPT-6.2 Ultrafast through 2027-02-28, then 6x.
+        case "gpt-6.2-astra", "gpt-6.2-sol": return 3
+        default: return nil
+        }
     }
 
     /// Applies every model-derived Codex adjustment in one pass so the slug is normalized once.
@@ -147,7 +152,8 @@ enum CodexUsagePricing {
         case "gpt-5.5", "gpt-5.5-pro": return 2.5
         case "gpt-5.4", "gpt-5.4-pro",
              "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
-             "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna": return 2
+             "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna",
+             "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra": return 2
         default: return rates.fastMultiplier == 1 ? 2 : rates.fastMultiplier
         }
     }
@@ -165,7 +171,7 @@ enum CodexUsagePricing {
         case "gpt-5.4-pro": return (60, 270, 60)
         case "gpt-5.5": return (10, 45, 1)
         case "gpt-5.5-pro": return (60, 270, 60)
-        case "gpt-5.6-sol": return (8, 30, 0.8)
+        case "gpt-5.6-sol": return (10, 45, 1)
         case "gpt-5.6-terra": return (4, 18, 0.4)
         case "gpt-5.6-luna": return (0.4, 1.8, 0.04)
         // Above 272k: 2x input and cache, 1.5x output (developers.openai.com/api/docs/models/gpt-6-astra).
@@ -173,6 +179,9 @@ enum CodexUsagePricing {
         case "gpt-6.1-sol": return (4, 15, 0.2)
         case "gpt-6-sol": return (4, 15, 0.4)
         case "gpt-6-luna": return (0.2, 0.75, 0.02)
+        case "gpt-6.2-astra": return (16, 60, 0.8)
+        case "gpt-6.2-sol": return (4, 15, 0.2)
+        case "gpt-6.1-terra": return (2, 7.5, 0.1)
         default: return nil
         }
     }

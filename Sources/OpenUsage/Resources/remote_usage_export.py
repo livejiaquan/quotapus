@@ -8,10 +8,13 @@ import datetime as dt
 import getpass
 import json
 import math
+import io
 import ntpath
 import os
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -106,6 +109,49 @@ def codex_fallback(model, iso_date):
     return "gpt-5"
 
 
+class ZstdUnavailable(Exception):
+    """No way to read a `.jsonl.zst` session on this machine."""
+
+
+def open_log(path):
+    """Open a session log for line-by-line binary reading.
+
+    Codex compresses sessions older than a week to `.jsonl.zst`. Those stream through Python 3.14's
+    `compression.zstd`, the `zstandard` package, or the `zstd` command, whichever this machine has.
+    """
+    if not path.name.endswith(".zst"):
+        return path.open("rb")
+    try:
+        from compression import zstd  # Python 3.14+
+        return zstd.open(path, "rb")
+    except ImportError:
+        pass
+    try:
+        import zstandard
+        return io.BufferedReader(zstandard.ZstdDecompressor().stream_reader(path.open("rb"), closefd=True))
+    except ImportError:
+        pass
+    tool = shutil.which("zstd")
+    if tool:
+        process = subprocess.Popen([tool, "-dcq", str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        return _ProcessReader(process)
+    raise ZstdUnavailable(str(path))
+
+
+class _ProcessReader:
+    def __init__(self, process):
+        self.process = process
+
+    def __enter__(self):
+        return self.process.stdout
+
+    def __exit__(self, *exc):
+        self.process.stdout.close()
+        if self.process.wait() != 0 and exc[0] is None:
+            raise OSError("zstd could not read a compressed session")
+        return False
+
+
 def parse_codex(path):
     events = []
     previous = None
@@ -113,7 +159,7 @@ def parse_codex(path):
     fast = ultrafast = False
     saw_meta = False
     replay_gate = None
-    with path.open("rb") as source:
+    with open_log(path) as source:
         for line in source:
             if len(line) > MAX_LINE or not any(tag in line for tag in
                 (b'"turn_context"', b'"session_meta"', b'"task_started"',
@@ -314,11 +360,14 @@ def discover(provider):
             relative_seen = set()
             directories = [folder for folder in (home / "sessions", home / "archived_sessions") if folder.is_dir()] or [home]
             for root in directories:
-                for found in sorted(root.rglob("*.jsonl")):
+                # `x.jsonl` sorts before `x.jsonl.zst`, so a session caught mid-compression counts once.
+                for found in sorted(list(root.rglob("*.jsonl")) + list(root.rglob("*.jsonl.zst"))):
                     path = long_path(found)
                     if not path.is_file():
                         continue
                     relative = str(found.relative_to(root))
+                    if relative.endswith(".zst"):
+                        relative = relative[:-4]
                     resolved = str(path.resolve())
                     if relative not in relative_seen and resolved not in seen:
                         relative_seen.add(relative)
@@ -353,6 +402,7 @@ def main():
     result = {"schema": SCHEMA, "codex": [], "claude": []}
     cutoff = (dt.datetime.now().astimezone() - dt.timedelta(days=31)).timestamp() - 978307200
     changed = False
+    unreadable_compressed = 0
     for provider, parser in (("codex", parse_codex), ("claude", parse_claude)):
         for path in discover(provider):
             key = provider + ":" + str(path.resolve())
@@ -374,6 +424,9 @@ def main():
                 # Codex moves finished sessions into archived_sessions while we scan; the moved file
                 # is picked up from its new path on the next refresh.
                 continue
+            except ZstdUnavailable:
+                unreadable_compressed += 1
+                continue
             except OSError as error:
                 raise SystemExit(f"Could not read a {provider} session: {error}") from error
     # Rewrite the cache only when a file was parsed, appeared, or went away.
@@ -388,6 +441,9 @@ def main():
             os.replace(temp_name, cache_file)
         except OSError as error:
             print(f"Could not update remote usage cache: {error}", file=sys.stderr)
+    if unreadable_compressed:
+        print(f"Skipped {unreadable_compressed} compressed Codex sessions: install zstd or use Python 3.14 to read them.",
+              file=sys.stderr)
     json.dump(result, sys.stdout, separators=(",", ":"))
 
 
@@ -395,7 +451,8 @@ def has_logs(provider):
     # The same file test discover() applies, so the connection check can't promise logs the import skips.
     for root in roots(provider):
         try:
-            if root.is_dir() and any(long_path(path).is_file() for path in root.rglob("*.jsonl")):
+            if root.is_dir() and any(long_path(path).is_file() for pattern in ("*.jsonl", "*.jsonl.zst")
+                                     for path in root.rglob(pattern)):
                 return True
         except OSError:
             continue

@@ -617,13 +617,16 @@ final class CodexLogUsageScannerTests: XCTestCase {
             ("gpt-5.4-pro-2026-03-05", 20.7),
             ("gpt-5.5", 2.55),
             ("gpt-5.5-pro-20260423", 20.7),
-            ("gpt-5.6-sol", 1.98),
+            ("gpt-5.6-sol", 2.55),
             ("gpt-5.6-terra", 1.02),
             ("gpt-5.6-luna", 0.102),
             ("gpt-6-astra", 4.95),
             ("gpt-6.1-sol", 0.97),
             ("gpt-6-sol", 0.99),
-            ("gpt-6-luna", 0.0495)
+            ("gpt-6-luna", 0.0495),
+            ("gpt-6.2-astra", 3.88),
+            ("gpt-6.2-sol", 0.97),
+            ("gpt-6.1-terra", 0.485)
         ]
 
         for (model, expected) in expectedCosts {
@@ -841,7 +844,7 @@ final class CodexLogUsageScannerTests: XCTestCase {
         // The alias itself selects Codex priority pricing: 2x the unscaled base/long-context
         // rates, not Cursor's 2.5x supplement variant and never both multipliers at once.
         XCTAssertEqual(short.series.daily.first?.costUSD ?? 0, 1.6, accuracy: 0.000_001)
-        XCTAssertEqual(long.series.daily.first?.costUSD ?? 0, 3.96, accuracy: 0.000_001)
+        XCTAssertEqual(long.series.daily.first?.costUSD ?? 0, 5.10, accuracy: 0.000_001)
     }
 
     func testAggregateUnknownModelIsExcludedFromTotalsButWarns() {
@@ -1088,12 +1091,12 @@ final class CodexLogUsageScannerTests: XCTestCase {
             secondary: PricingCatalog(entries: [:])
         )
         // 300K prompt crosses Codex's 272K threshold, so Sol's long-context rates apply even though
-        // the slug carries a snapshot date: $1.60 input + $0.08 cache read + $0.30 output.
+        // the slug carries a snapshot date: $2.00 input + $0.10 cache read + $0.45 output.
         let cost = CodexUsagePricing.estimatedCost(
             pricing: pricing, model: "gpt-5.6-sol-2026-01-15",
             tokens: TokenBreakdown(input: 200_000, cacheRead: 100_000, output: 10_000),
             at: OpenUsageISO8601.date(from: "2026-10-06T00:00:00Z")!
         )
-        XCTAssertEqual(cost ?? -1, 1.98, accuracy: 0.000_001)
+        XCTAssertEqual(cost ?? -1, 2.55, accuracy: 0.000_001)
     }
 }

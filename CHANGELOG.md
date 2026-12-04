@@ -1,5 +1,49 @@
 # Changelog
 
+## v1.1.0-beta.1
+
+### New Features
+- Claude: each reset in the resets popover shows its name (Full reset, Fable reset), and the confirm card names the reset Anthropic will actually use
+- Pricing: Gemini 4 Carbon, Neon, and Hydrogen, plus GPT-6.2 Astra, GPT-6.2 Sol, and GPT-6.1 Terra (including Fast, Ultrafast, and long-context rates)
+- Cursor: accounts merged into an X Subscription show their shared credit balance and extra usage
+
+### Bug Fixes
+- Claude: plans show Anthropic's new names, Max (was Max 5x) and Ultra (was Max 20x)
+- Pricing: GPT-5.6 Sol and Gemini 4 Argon use the standard rates now that their promotions have ended; Gemini 3.8 Flash follows Google's live price, which rises on January 1, 2027
+- Pricing: refreshed the bundled offline prices, including Claude Sonnet 5 at its now-standard $2/$10 and Grok 4.20 at xAI's lower $1.25/$2.50; GLM 5.2 now always uses Z.ai's own rate instead of a reseller's
+- Codex: sessions older than about a week, which Codex now compresses to `.jsonl.zst`, count toward spend and token history again, on this Mac and on Remote Devices (a remote without zstd support notes the skipped files in the log)
+- Antigravity: quotas come only from the running Antigravity app, since Google's terms don't allow other apps to use Antigravity's sign-in; with Antigravity closed the Quota row says to open it
+
+### Chores
+- README: a FAQ entry on what each AI company's terms say about apps like Quotapus
+- Third-party notices for the bundled open-source libraries (zstd, Sparkle, KeyboardShortcuts)
+
+---
+
+### 中文說明
+
+**新功能**
+- Claude：重置彈出視窗的每個重置都會標名稱（Full reset、Fable reset），確認卡片也會寫出 Anthropic 實際會用掉哪一個
+- 價格：新增 Gemini 4 Carbon、Neon、Hydrogen，以及 GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Terra（含 Fast、Ultrafast 和長上下文費率）
+- Cursor：併入 X Subscription 的帳號會顯示共用的額度餘額和額外用量
+
+**錯誤修正**
+- Claude：方案名稱改用 Anthropic 的新名字，Max（原 Max 5x）和 Ultra（原 Max 20x）
+- 價格：GPT-5.6 Sol 和 Gemini 4 Argon 的優惠已結束，改用正式價格；Gemini 3.8 Flash 跟著 Google 的即時價格，2027 年 1 月 1 日起會調漲
+- 價格：更新內建的離線價格資料，包括 Claude Sonnet 5 改為正式價 $2/$10、Grok 4.20 降價到 $1.25/$2.50；GLM 5.2 固定用 Z.ai 官方價格，不會再抓到轉售商的價格
+- Codex：Codex 現在會把一週以前的對話壓縮成 `.jsonl.zst`，這些紀錄在本機和遠端裝置都重新算進花費和 token 紀錄；遠端機器不支援 zstd 時，略過的檔案數會寫進 log
+- Antigravity：Google 的條款不允許其他 App 使用 Antigravity 的登入資訊，所以額度只從執行中的 Antigravity 讀取；Antigravity 沒開時，Quota 那一列會提示打開它
+
+**其他**
+- README：新增常見問題，說明各家 AI 公司條款對這類 App 的規定
+- 新增第三方授權聲明，列出內含的開源函式庫（zstd、Sparkle、KeyboardShortcuts）
+
+---
+
+**Full Changelog**: [v1.0.1...v1.1.0-beta.1](https://github.com/livejiaquan/quotapus/compare/v1.0.1...v1.1.0-beta.1)
+
+---
+
 ## v1.0.1
 
 ### Bug Fixes

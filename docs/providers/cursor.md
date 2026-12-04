@@ -21,6 +21,8 @@ keep their dollar meter, including accounts that return zero placeholders beside
 Without a dollar limit or usable model pools, Team/Enterprise accounts use the reported total percentage.
 
 When Cursor reports your plan name, Quotapus shows it beside the provider name.
+
+An account merged into an X Subscription (Cursor reports it as merged) bills through one shared balance. For these accounts Quotapus shows Total Usage, Credits from the merged credit balance, and Extra Usage from Cursor's usage status: a meter when you set a limit, the amount spent when there is no limit, and nothing when extra usage is off. The separate credit-grant, prepaid-balance, and Grok Bot lookups are skipped because the merged account no longer uses them.
 Enterprise/team seats sometimes still return `GetPlanInfo.planName = Pro`; Quotapus prefers the
 billing membership from Cursor's local state (`stripeMembershipType`) or `usage-summary` when that
 membership is `enterprise` / `team` and GetPlanInfo is missing or still says Pro.

@@ -8,6 +8,9 @@ struct ClaudeResetGrantStatus: Equatable, Sendable {
         var resetsLeft: Int
         var endsAt: Date?
         var clears: [String]
+        /// Anthropic's own wording for the grant ("One full limit reset (November 2026)"); the popover
+        /// names each reset with it. `nil` when the block doesn't send one.
+        var label: String? = nil
     }
 
     var eligible: Bool
@@ -31,7 +34,8 @@ struct ClaudeResetGrantStatus: Equatable, Sendable {
                 id: id,
                 resetsLeft: max(0, Int(left.rounded(.down))),
                 endsAt: ClaudeUsageMapper.resetDate(grant["ends_at"]),
-                clears: grant["clears"] as? [String] ?? []
+                clears: grant["clears"] as? [String] ?? [],
+                label: (grant["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
             ))
         }
         let nextGrantID = (object["next_grant_id"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -63,6 +67,31 @@ struct ClaudeResetGrantStatus: Equatable, Sendable {
         }
         guard !names.isEmpty else { return nil }
         return "Refills your \(names.joined(separator: " and ")) limits now. This can't be undone."
+    }
+
+    /// One name per reset the timeline lists, soonest first. Same rules as `line(now:)`'s expiries
+    /// (eligible account, resets left, dated and not lapsed, one per reset), so each name matches a
+    /// node; a grant Anthropic sent without a label simply has none.
+    func creditNames(now: Date) -> [ResetCreditName] {
+        guard eligible else { return [] }
+        var names: [ResetCreditName] = []
+        for grant in grants where grant.resetsLeft >= 1 {
+            guard let endsAt = grant.endsAt, endsAt > now, let label = grant.label else { continue }
+            names += Array(repeating: ResetCreditName(endsAt: endsAt, label: label), count: grant.resetsLeft)
+        }
+        // Equal deadlines keep the order Anthropic listed them in.
+        return names.enumerated()
+            .sorted { ($0.element.endsAt, $0.offset) < ($1.element.endsAt, $1.offset) }
+            .map(\.element)
+    }
+
+    /// The grant a claim spends, named for the confirm card: Anthropic's `next_grant_id`, not the node
+    /// that was clicked, so the card says what will actually be used.
+    var claimTarget: ResetCreditName? {
+        guard let id = claimableGrantID, let grant = grants.first(where: { $0.id == id }),
+              let label = grant.label
+        else { return nil }
+        return ResetCreditName(endsAt: grant.endsAt ?? .distantFuture, label: label)
     }
 
     /// The row reads "N available" and each remaining reset's grant deadline rides along in

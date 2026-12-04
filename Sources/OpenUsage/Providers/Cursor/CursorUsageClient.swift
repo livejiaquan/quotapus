@@ -15,6 +15,8 @@ struct CursorUsageClient: Sendable {
     static let usageSummaryURL = URL(string: "https://cursor.com/api/usage-summary")!
     static let stripeURL = URL(string: "https://cursor.com/api/auth/stripe")!
     static let usageEventsURL = URL(string: "https://cursor.com/api/dashboard/get-filtered-usage-events")!
+    static let complatCreditBalanceURL = URL(string: "https://api2.cursor.sh/aiserver.v1.DashboardService/GetComplatCreditBalance")!
+    static let usageStatusURL = URL(string: "https://cursor.com/api/dashboard/v2/usage-status?scope=user")!
     static let clientID = "KbZUR41cY7W6zRSdpSUJ7I7mLYBKOCmB"
 
     var http: any HTTPClient
@@ -52,6 +54,22 @@ struct CursorUsageClient: Sendable {
 
     func fetchCredits(accessToken: String) async throws -> HTTPResponse {
         try await connectPost(Self.creditsURL, accessToken: accessToken)
+    }
+
+    /// The prepaid credit balance of an account whose Cursor, X and Grok plans are merged.
+    func fetchComplatCreditBalance(accessToken: String) async throws -> HTTPResponse {
+        try await connectPost(Self.complatCreditBalanceURL, accessToken: accessToken)
+    }
+
+    /// The month's additional usage and its limit, as the dashboard's Additional usage card shows them.
+    func fetchUsageStatus(accessToken: String) async throws -> HTTPResponse? {
+        guard let session = Self.session(from: accessToken) else { return nil }
+        return try await http.send(HTTPRequest(
+            method: "GET",
+            url: Self.usageStatusURL,
+            headers: ["Cookie": "WorkosCursorSessionToken=\(session.sessionToken)"],
+            timeout: 10
+        ))
     }
 
     func fetchRequestBasedUsage(accessToken: String) async throws -> HTTPResponse? {

@@ -22,12 +22,20 @@ protocol ResetClaimService: AnyObject, Sendable {
     var isClaimable: Bool { get }
     /// Replaces the confirm card's default explanation line.
     var confirmDetail: String? { get }
+    /// What each available reset is called (Claude: Anthropic's label for its grant), matched to the
+    /// timeline's nodes by expiry. Empty leaves the nodes unnamed.
+    var creditNames: [ResetCreditName] { get }
+    /// The reset a claim will actually spend, when the provider chooses it rather than the clicked node
+    /// (Claude spends `next_grant_id`). Names it in the confirm card; `nil` keeps the date-based question.
+    var claimTarget: ResetCreditName? { get }
     func claim(creditExpiringAt expiry: Date, redeemRequestID: String) async -> ResetClaimOutcome
 }
 
 extension ResetClaimService {
     var isClaimable: Bool { true }
     var confirmDetail: String? { nil }
+    var creditNames: [ResetCreditName] { [] }
+    var claimTarget: ResetCreditName? { nil }
 }
 
 /// The post-claim forced refresh both providers share. The forced refresh returns `.skipped` when

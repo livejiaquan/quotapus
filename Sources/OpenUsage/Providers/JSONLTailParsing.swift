@@ -124,7 +124,10 @@ enum JSONLTailIO {
             guard let items = streamed.items else {
                 return JSONLParseResult(outcome: .skipped, oversizedRecordCount: streamed.oversizedRecordCount)
             }
-            guard streamed.endsAtLineBoundary, streamed.parsedOffset == file.size,
+            // A compressed log never grows in place, and its decompressed offsets don't match the
+            // on-disk bytes a resume fingerprint reads, so it is always parsed whole.
+            guard !LogChunkReader.isCompressed(file.path),
+                  streamed.endsAtLineBoundary, streamed.parsedOffset == file.size,
                   let fingerprint = fingerprint(path: file.path, endingAt: file.size)
             else {
                 return JSONLParseResult(

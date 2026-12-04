@@ -14,12 +14,13 @@ the same account and organization through both Claude Code and Claude Desktop st
 | Fable | Separate weekly Fable limit (model-scoped window from the `limits` array) |
 | Sonnet | Separate weekly Sonnet limit (plan-dependent) |
 | Extra Usage | Extra-usage credits spent against your monthly cap |
-| Rate Limit Resets | One-off usage-limit resets Anthropic grants (e.g. a model-launch reset for Pro and Max), shown as a count (e.g. `1 available`); hover the value for a timeline of when each must be used by |
+| Rate Limit Resets | One-off usage-limit resets Anthropic grants (e.g. a model-launch reset for Pro, Max, and Ultra), shown as a count (e.g. `1 available`); hover the value for a timeline of when each must be used by |
 | Today / Yesterday / Last 30 Days | Local spend, as cost, tokens, or both (see below) |
 
 Fable is enabled and always visible directly below Weekly by default. Sonnet stays off until you
 enable it in Customize. Rate Limit Resets is on but tucked behind the caret. When Claude reports your plan name, Quotapus shows it beside the provider name.
-The plan comes from Anthropic's live account profile, so an upgrade (say, Max 5x to Max 20x) shows up on
+Anthropic renamed Max 5x to **Max** and Max 20x to **Ultra** on October 30, 2026, and Quotapus uses the new names. A verified Ultra account has no 5-hour limit, so its card has no Session row.
+The plan comes from Anthropic's live account profile, so an upgrade (say, Max to Ultra) shows up on
 the next refresh without signing in to Claude Code again. If the profile can't be read, the badge falls
 back to the plan saved with your login.
 
@@ -29,12 +30,15 @@ Anthropic occasionally grants free usage-limit resets — for example, one reset
 subscribers when a new model launches. Using one refills your session and weekly limits right away.
 The Rate Limit Resets row counts the resets you have left, with a colored dot for the soonest deadline
 (blue beyond a week, yellow within a week, red within 48 hours), and hovering the value opens the same
-timeline popover Codex uses. A reset whose grant has no deadline still counts, but has no date to show.
+timeline popover Codex uses. Under each date the popover shows a short name for that reset (for example
+**Full reset** or **Fable reset**), taken from Anthropic's own description of the grant, so resets that expire
+on the same day can be told apart. A reset whose grant has no deadline still counts, but has no date to show.
 Accounts outside the program read `0 available`; if Anthropic doesn't report the program at all for
 your plan, or reports a reset Quotapus can't read, the row shows **No data**.
 
 To use a reset, hover a node in the popover and click **Use**, then confirm. Anthropic decides which
-reset is spent (the next one it offers), and the confirm card says which limits it refills. The claim
+reset is spent (the next one it offers), so the confirm card names that reset, which may not be the one you
+clicked, and says which limits it refills. The claim
 only ever uses the login the resets were read with, never another Claude login on the Mac. If that
 login is gone, nothing is sent. Afterwards Quotapus refreshes Claude right away, even during an
 "Updates blocked by Anthropic" wait, so the meters and the count show the result. The popover reports

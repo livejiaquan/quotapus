@@ -1,5 +1,5 @@
 {
-  "originHash" : "a511bd9279e4e6fdce3889cb60bfae2b7aee9ec571964769f986e9a82ae3467b",
+  "originHash" : "08496ff8831eeda05d8c3b88e522c1d893df382c223d1f9a760c068300b7b108",
   "pins" : [
     {
       "identity" : "keyboardshortcuts",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
         "version" : "2.10.1"
+      }
+    },
+    {
+      "identity" : "zstd",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/facebook/zstd",
+      "state" : {
+        "revision" : "916e8e70b33317d469a41ee837e47317807815c8",
+        "version" : "1.6.0"
       }
     }
   ],

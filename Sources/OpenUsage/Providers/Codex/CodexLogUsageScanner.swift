@@ -119,7 +119,9 @@ actor CodexLogUsageScanner {
         let identityPaths = Set((homes.cache + extra).map { $0.resolvingSymlinksInPath().standardizedFileURL.path })
             .sorted()
         let identity = identityPaths.isEmpty ? "no-codex-home" : identityPaths.joined(separator: "\n")
-        let files = Self.sessionFiles(homes: homes.read, foreignHomes: homes.foreign, additionalSessions: extra)
+        let files = Self.sessionFiles(
+            homes: homes.read, foreignHomes: homes.foreign, additionalSessions: extra, includeCompressed: true
+        )
         guard !files.isEmpty else {
             _ = await scanner.items(
                 from: [], since: since, cacheIdentity: identity, tailParser: Self.tailParser
@@ -157,12 +159,14 @@ actor CodexLogUsageScanner {
         return [homeDirectory().appendingPathComponent(".codex")] + extra
     }
 
-    /// Rollouts modified since `modifiedSince`, for the live Activity tail (same discovery as `scan`).
+    /// Rollouts modified since `modifiedSince`, for the live Activity tail (same discovery as `scan`,
+    /// minus the compressed week-old sessions, which are never live and can't be tailed).
     func liveCandidateFiles(modifiedSince: Date) -> [URL] {
         Self.sessionFiles(
             homes: codexHomes(),
             foreignHomes: [],
-            additionalSessions: additionalSessionDirectories.map { URL(fileURLWithPath: expandHome($0)) }
+            additionalSessions: additionalSessionDirectories.map { URL(fileURLWithPath: expandHome($0)) },
+            includeCompressed: false
         )
         .filter { $0.mtime >= modifiedSince }
         .map { URL(fileURLWithPath: $0.path) }
@@ -174,8 +178,10 @@ actor CodexLogUsageScanner {
     /// A dir linked into another account's home (xswap's shared history) counts only with that home.
     /// A foreign path that is merely an alias of an owned home never shadows it. `additionalSessions`
     /// are the user's extra log roots (Settings), scanned after the homes and deduped against them.
+    /// `includeCompressed` adds the `*.jsonl.zst` files Codex compresses week-old sessions into; a
+    /// compressed copy counts as the same relative path as its plain file, so it never double-counts.
     private static func sessionFiles(
-        homes: [URL], foreignHomes: [URL], additionalSessions: [URL]
+        homes: [URL], foreignHomes: [URL], additionalSessions: [URL], includeCompressed: Bool
     ) -> [JSONLScanning.DiscoveredFile] {
         var files: [JSONLScanning.DiscoveredFile] = []
         var seenDirs = Set(foreignHomes.flatMap(ownSessionDirs(of:)))
@@ -198,8 +204,9 @@ actor CodexLogUsageScanner {
             // resolved dir as their prefix — resolve here too or the relative keys (and the
             // cross-home dir dedup) stop matching for symlinked Codex homes.
             for dir in sourceDirs.map({ $0.resolvingSymlinksInPath() }) where seenDirs.insert(dir.path).inserted {
-                for file in JSONLScanning.jsonlFiles(under: dir) {
-                    let relative = String(file.path.dropFirst(dir.path.count))
+                for file in JSONLScanning.jsonlFiles(under: dir, includeCompressed: includeCompressed) {
+                    var relative = String(file.path.dropFirst(dir.path.count))
+                    if LogChunkReader.isCompressed(relative) { relative.removeLast(".zst".count) }
                     guard seenRelative.insert(relative).inserted,
                           seenFiles.insert(file.path).inserted else { continue }
                     files.append(file)
@@ -209,7 +216,7 @@ actor CodexLogUsageScanner {
         for directory in additionalSessions {
             let resolved = directory.resolvingSymlinksInPath()
             guard seenDirs.insert(resolved.path).inserted else { continue }
-            for file in JSONLScanning.jsonlFiles(under: resolved)
+            for file in JSONLScanning.jsonlFiles(under: resolved, includeCompressed: includeCompressed)
             where seenFiles.insert(file.path).inserted {
                 files.append(file)
             }

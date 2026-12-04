@@ -166,6 +166,20 @@ Quotapus 用的是自己的簽署憑證，不是 Apple Developer ID，所以 Gat
 </details>
 
 <details>
+<summary><b>AI 公司允許這類 App 嗎？</b></summary>
+
+<br>
+
+部分允許，而且規定越來越嚴，以下是各家目前的情況：
+
+- **Claude：** Quotapus 讀取 Claude Code 存在你 Mac 上的登入資訊，用來向 Anthropic 查詢額度；不會另外保存，也只會送給 Anthropic。不過 Anthropic 的 [Claude Code 法律頁面](https://code.claude.com/docs/en/legal-and-compliance) 現在寫明第三方開發者不得收集、儲存或轉用 Claude.ai 的登入憑證或 session token，而且可能不事先通知就執行。如果擔心，可以在設定裡關掉 Claude。
+- **Codex：** Quotapus 用同樣方式讀取 `~/.codex/auth.json`。OpenAI 的 [Sign in with ChatGPT 條款](https://openai.com/policies/sign-in-with-chatgpt-terms) 規定 token 必須透過它自己的登入流程取得。
+- **Antigravity：** Google 的條款不允許第三方 App 使用 Antigravity 的登入資訊，所以 Quotapus 只向執行中的 Antigravity App 或 `agy` 查詢，不會自己使用這份登入。
+- **本機紀錄檔**（花費、token 紀錄、遠端裝置）是你自己機器上的檔案，讀取不需要任何登入資訊。
+
+</details>
+
+<details>
 <summary><b>其他機器上的 Cursor 用量（或方案額度）算得到嗎？</b></summary>
 
 <br>
@@ -228,7 +242,7 @@ swift test                  # 執行測試
 
 ## 致謝、授權與商標
 
-Quotapus 建立在 Robin Ebers 開發、並與 Mert 和 David 一起維護的 [OpenUsage](https://github.com/robinebers/openusage) 之上。程式碼採用 [MIT 授權](LICENSE)，並保留原本的著作權聲明。
+Quotapus 建立在 Robin Ebers 開發、並與 Mert 和 David 一起維護的 [OpenUsage](https://github.com/robinebers/openusage) 之上。程式碼採用 [MIT 授權](LICENSE)，並保留原本的著作權聲明。內含的開源函式庫和它們的授權列在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 > [!NOTE]
 > Quotapus 是 OpenUsage 的非官方分支，不是官方的 OpenUsage App，也沒有獲得其維護者的背書。Quotapus 的問題請回報到[這裡](https://github.com/livejiaquan/quotapus/issues)，不要回報給 OpenUsage 專案。

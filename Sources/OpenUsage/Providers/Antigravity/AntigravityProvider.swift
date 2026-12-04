@@ -9,6 +9,9 @@ import Foundation
 /// 1. Antigravity language server (running app) — richest, gives the authoritative plan.
 /// 2. `agy` language server (running CLI).
 /// 3. Keychain token → Google Cloud Code (works with the app closed); refreshes via Google OAuth.
+///    Off unless `directCloudCode` is set: Antigravity's terms (section 6(a), and its FAQ) forbid
+///    using its OAuth credentials inside third-party software, so the shipped app only asks the
+///    running Antigravity app or `agy` and otherwise shows `quotaNeedsAntigravityLine`.
 ///
 /// On each source, `RetrieveUserQuotaSummary` is tried first (the only endpoint reporting the merged
 /// pools and the weekly windows); builds without it fall back to the legacy per-model endpoints,
@@ -23,6 +26,11 @@ final class AntigravityProvider: ProviderRuntime {
     let dbUsageScanner: AntigravityDbUsageScanner
     let now: @Sendable () -> Date
     let pricing: @Sendable () async -> ModelPricing
+    /// Read quota straight from Google with Antigravity's sign-in. Never on in the shipped app (see the
+    /// type doc); tests turn it on to keep the Cloud Code parsing covered.
+    let directCloudCode: Bool
+
+    static let quotaNeedsAntigravityLine = MetricLine.text(label: "Quota", value: "Open Antigravity to update")
 
     private static let usageSourceNote = "From your Antigravity conversations (estimated)"
 
@@ -32,8 +40,10 @@ final class AntigravityProvider: ProviderRuntime {
         discovery: LanguageServerDiscovery = LanguageServerDiscovery(),
         dbUsageScanner: AntigravityDbUsageScanner = AntigravityDbUsageScanner(),
         now: @escaping @Sendable () -> Date = Date.init,
-        pricing: @escaping @Sendable () async -> ModelPricing = { await ModelPricingStore.shared.current() }
+        pricing: @escaping @Sendable () async -> ModelPricing = { await ModelPricingStore.shared.current() },
+        directCloudCode: Bool = false
     ) {
+        self.directCloudCode = directCloudCode
         self.authStore = authStore
         self.usageClient = usageClient
         self.discovery = discovery
@@ -138,6 +148,10 @@ final class AntigravityProvider: ProviderRuntime {
         }
         if let result = await probeLS(processName: "agy", markers: [], csrfFlag: "", portFlag: nil) {
             return result
+        }
+        guard directCloudCode else {
+            // Neither the app nor `agy` is running. Local conversation spend still shows below.
+            return StrategyResult(plan: nil, lines: [Self.quotaNeedsAntigravityLine])
         }
         return try await probeCloudCode()
     }

@@ -117,7 +117,7 @@ final class CursorProvider: ProviderRuntime {
         // The access token may have rotated during the usage fetch's refresh-and-retry; read the live one.
         let currentToken = authState.accessToken ?? accessToken
 
-        let (planInfoName, planInfoUnavailable) = await fetchPlanName(accessToken: currentToken)
+        let (planInfoName, planInfoUnavailable, isMerged) = await fetchPlanName(accessToken: currentToken)
         let routingPlanName = CursorUsageMapper.routingPlanName(
             planInfoName: planInfoName,
             membershipType: authState.membershipType
@@ -154,6 +154,32 @@ final class CursorProvider: ProviderRuntime {
             } catch {
                 AppLog.warn(LogTag.plugin("cursor"), "optional request-based usage fallback failed")
             }
+        }
+
+        if isMerged {
+            // The X Subscription merges Cursor, X and Grok: credits moved to GetComplatCreditBalance,
+            // extra usage to the dashboard's usage-status, and Grok Bot shares the one weekly pool.
+            let unified = CursorUnifiedBilling(
+                creditBalance: await fetchOptionalJSONObject(label: "credit balance", request: {
+                    try await self.usageClient.fetchComplatCreditBalance(accessToken: currentToken)
+                }),
+                usageStatus: await fetchOptionalJSONObject(label: "usage status", request: {
+                    try await self.usageClient.fetchUsageStatus(accessToken: currentToken)
+                })
+            )
+            var mapped = try CursorUsageMapper.mapUsage(
+                usage: usage,
+                planName: planInfoName,
+                creditGrants: nil,
+                stripeBalanceCents: 0,
+                unified: unified
+            )
+            mapped.plan = CursorUsageMapper.resolvedPlanLabel(
+                planInfoName: planInfoName,
+                membershipType: authState.membershipType
+            )
+            let history = await appendSpendLines(to: &mapped.lines, accessToken: currentToken)
+            return snapshot(mapped, usageHistory: history)
         }
 
         let creditGrants = await fetchCreditGrants(accessToken: currentToken)
@@ -340,21 +366,24 @@ final class CursorProvider: ProviderRuntime {
         return accessToken
     }
 
-    private func fetchPlanName(accessToken: String) async -> (String?, Bool) {
+    /// The plan name, whether the plan read failed, and whether the account is merged into the X
+    /// Subscription (`GetPlanInfo.isMerged`).
+    private func fetchPlanName(accessToken: String) async -> (String?, Bool, Bool) {
         guard let body = await fetchOptionalJSONObject(label: "plan", request: {
             try await self.usageClient.fetchPlan(accessToken: accessToken)
         }) else {
-            return (nil, true)
+            return (nil, true, false)
         }
+        let isMerged = body["isMerged"] as? Bool == true
         guard let planInfo = body["planInfo"] as? [String: Any],
               let planName = (planInfo["planName"] as? String)?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .nilIfEmpty
         else {
             AppLog.warn(LogTag.plugin("cursor"), "optional plan response contained invalid plan metadata")
-            return (nil, true)
+            return (nil, true, isMerged)
         }
-        return (planName, false)
+        return (planName, false, isMerged)
     }
 
     private func fetchCreditGrants(accessToken: String) async -> [String: Any]? {

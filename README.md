@@ -166,6 +166,20 @@ Only if you use Claude Desktop: macOS is asking whether Quotapus may read **Clau
 </details>
 
 <details>
+<summary><b>Do the AI companies allow apps like this?</b></summary>
+
+<br>
+
+Partly, and the rules are tightening, so here is where each one stands:
+
+- **Claude:** Quotapus reads the sign-in Claude Code saved on your Mac to ask Anthropic for your limits. It never stores that sign-in or sends it anywhere except Anthropic. Anthropic's [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance) now says third-party developers "may not collect, store, or intermediate Claude.ai credentials or session tokens" and that it may enforce this without notice. If that worries you, turn Claude off in Settings.
+- **Codex:** Quotapus reads `~/.codex/auth.json` the same way. OpenAI's [Sign in with ChatGPT terms](https://openai.com/policies/sign-in-with-chatgpt-terms) say tokens must come from its own sign-in flow.
+- **Antigravity:** Google's terms don't allow third-party apps to use Antigravity's sign-in, so Quotapus only asks the running Antigravity app or `agy` and never uses that sign-in itself.
+- **Local logs** (spend and token history, Remote Devices) are files on your own machines, and reading them needs no sign-in.
+
+</details>
+
+<details>
 <summary><b>Does it count Cursor (or my plan limits) on my other machines?</b></summary>
 
 <br>
@@ -226,7 +240,7 @@ Internal module and type names keep OpenUsage's spelling on purpose, so changes 
 
 ## Credits, License, and Trademark
 
-Quotapus is built on [OpenUsage](https://github.com/robinebers/openusage), created by Robin Ebers and maintained with Mert and David. The code is under the [MIT license](LICENSE), which keeps the original copyright notice.
+Quotapus is built on [OpenUsage](https://github.com/robinebers/openusage), created by Robin Ebers and maintained with Mert and David. The code is under the [MIT license](LICENSE), which keeps the original copyright notice. The open-source libraries it ships with are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 > [!NOTE]
 > Quotapus is an unofficial fork of OpenUsage. It is not the official OpenUsage app and is not endorsed by its maintainers. Report problems with Quotapus [here](https://github.com/livejiaquan/quotapus/issues), not to the OpenUsage project.

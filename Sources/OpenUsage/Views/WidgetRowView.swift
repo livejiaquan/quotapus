@@ -334,7 +334,9 @@ struct WidgetRowView: View {
                                 await service.claim(creditExpiringAt: expiry, redeemRequestID: redeemRequestID)
                             } : nil
                         },
-                        confirmDetail: resetClaim?.confirmDetail
+                        confirmDetail: resetClaim?.confirmDetail,
+                        names: resetClaim?.creditNames ?? [],
+                        claimTarget: resetClaim?.claimTarget
                     )
                 }
             }

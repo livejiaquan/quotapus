@@ -319,8 +319,32 @@ final class AntigravityProviderTests: XCTestCase {
             authStore: AntigravityAuthStore(keychain: FakeKeychain(wrapped), files: FakeFiles()),
             usageClient: AntigravityUsageClient(lsHTTP: routing, http: routing),
             discovery: LanguageServerDiscovery(processRunner: EmptyProcessRunner()),
+            dbUsageScanner: AntigravityDbUsageScanner(conversationsDirectories: { ["/nonexistent-antigravity-tests"] }),
+            directCloudCode: true
+        )
+    }
+
+    @MainActor
+    func testShippedProviderNeverSendsAntigravitysSignInToGoogle() async {
+        // Antigravity's terms forbid using its OAuth credentials in third-party software, so with the
+        // app and `agy` closed the shipped provider asks nothing of Google and says to open Antigravity.
+        let requests = RequestLog()
+        let routing = RoutingHTTPClient { request in
+            requests.append(request.url.absoluteString)
+            return HTTPResponse(statusCode: 200, headers: [:], body: Data("{}".utf8))
+        }
+        let inner = #"{"token":{"access_token":"ya29.kc","refresh_token":"1//r","expiry":"2099-01-01T00:00:00Z"}}"#
+        let provider = AntigravityProvider(
+            authStore: AntigravityAuthStore(keychain: FakeKeychain("go-keyring-base64:" + Data(inner.utf8).base64EncodedString()), files: FakeFiles()),
+            usageClient: AntigravityUsageClient(lsHTTP: routing, http: routing),
+            discovery: LanguageServerDiscovery(processRunner: EmptyProcessRunner()),
             dbUsageScanner: AntigravityDbUsageScanner(conversationsDirectories: { ["/nonexistent-antigravity-tests"] })
         )
+
+        let snapshot = await provider.refresh()
+        XCTAssertNil(snapshot.errorCategory)
+        XCTAssertEqual(snapshot.lines, [AntigravityProvider.quotaNeedsAntigravityLine])
+        XCTAssertEqual(requests.all, [])
     }
 
     @MainActor
@@ -463,4 +487,11 @@ final class Counter: @unchecked Sendable {
         defer { value += 1 }
         return value
     }
+}
+
+private final class RequestLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var urls: [String] = []
+    func append(_ url: String) { lock.lock(); urls.append(url); lock.unlock() }
+    var all: [String] { lock.lock(); defer { lock.unlock() }; return urls }
 }

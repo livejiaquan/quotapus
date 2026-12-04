@@ -92,8 +92,8 @@ final class CodexFallbackPricingTests: XCTestCase {
     func testFallbackUsesReferenceContextAndPriorityRulesExactlyOnce() throws {
         let cases: [(input: Int, cached: Int, output: Int, fast: Bool, expected: Double)] = [
             (272_000, 72_000, 1_000, false, 1.066),
-            (300_000, 100_000, 10_000, false, 1.98),
-            (300_000, 100_000, 10_000, true, 3.96),
+            (300_000, 100_000, 10_000, false, 2.55),
+            (300_000, 100_000, 10_000, true, 5.10),
             (1_000, 400, 100, true, 0.0124)
         ]
         for entry in cases {

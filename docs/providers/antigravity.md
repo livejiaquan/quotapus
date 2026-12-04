@@ -1,6 +1,6 @@
 # Antigravity
 
-Tracks pool quotas for Antigravity (Google's AI IDE) using credentials the app or the `agy` CLI already stored on your Mac.
+Tracks pool quotas for Antigravity (Google's AI IDE) by asking the Antigravity app or the `agy` CLI while one of them is running, and estimates spend from your local Antigravity conversations.
 
 ## What it tracks
 
@@ -24,14 +24,14 @@ Argon Weekly reads **No data** when the response does not provide a usable separ
 
 While a pool's rolling 5-hour window has no usage yet, that meter reads **Not started** on the trailing label instead of a reset countdown; hover explains that the session begins after your first message. The weekly meters always show a normal reset countdown.
 
-## Where credentials come from
+## Where quotas come from
 
-Quotapus never asks for a token — it reads what Antigravity already has:
+Quotapus asks Antigravity itself and never sends your Antigravity sign-in anywhere:
 
-- **Antigravity running** — Quotapus talks to the app's local language server (the richest source, and where the plan name comes from).
-- **App closed** — it falls back to the OAuth token Antigravity / `agy` store in your macOS Keychain and queries Google's Cloud Code API. An expired token is refreshed automatically (Quotapus never writes back to Antigravity's own keychain item). Its short-lived cache is reused only while the same Keychain login is present and readable.
+- **Antigravity or `agy` running** — Quotapus asks its local language server for the quota summary and plan.
+- **Both closed** — the quota rows can't update and a **Quota** row reads *Open Antigravity to update*. Spend and usage history still update from your local conversations.
 
-If neither is available you'll see *Start Antigravity or run `agy` and try again.*
+Google's [Antigravity terms](https://antigravity.google/terms) and [FAQ](https://antigravity.google/docs/faq) don't allow third-party apps to use Antigravity's OAuth credentials directly, and say accounts that do may be suspended. Earlier versions of Quotapus read the Keychain token and asked Google's Cloud Code API when the app was closed; that path is now off.
 
 ## Spend and usage history
 
@@ -49,8 +49,7 @@ The transcript logs don't include token accounting, so they aren't used. Missing
 
 ## Troubleshooting
 
-- **"Start Antigravity or run `agy`…"** — sign in to the Antigravity app (or run `agy`) so a usable token exists, then refresh.
-- **"Couldn't read Antigravity credentials…"** — unlock Keychain or sign in to Antigravity again. Quotapus will not use its cached access token until the current login can be verified.
+- **"Open Antigravity to update"** — open the Antigravity app or start an `agy` session, then refresh.
 - **The weekly meters show "No data"** — your Antigravity build doesn't expose the quota-summary endpoint yet (only newer builds do). The 5-hour meters still work from the older endpoints; updating Antigravity brings the weekly meters back.
 - **Argon Weekly shows "No data"** — the response did not include an enabled, usable separate Argon weekly quota. On Ultra, Argon uses the shared Gemini quota shown by Session and Weekly. Older endpoints may also omit the separate quota. A model appearing in Antigravity's picker does not mean its quota is available.
 - **A meter shows "No data"** — that pool/window wasn't in the latest response (some tiers only report certain windows). The other meters still update.
@@ -60,7 +59,7 @@ The transcript logs don't include token accounting, so they aren't used. Missing
 
 ## Under the hood
 
-Best source first: the local language server discovered by scanning for the `language_server` / `agy` process and reading its CSRF token and listening ports; then Google Cloud Code using the Keychain token, refreshed via Google OAuth when needed. Quotapus binds its short-lived refreshed-token cache to a one-way fingerprint of the current Keychain refresh credential. Logout, account changes, legacy caches, and expired or malformed entries cannot reuse a previous account's access token. On each source Quotapus asks the quota-summary endpoint first (`RetrieveUserQuotaSummary` on the language server, `v1internal:retrieveUserQuotaSummary` on Cloud Code).
+Quotapus finds the local language server by scanning for the `language_server` / `agy` process and reading its CSRF token and listening ports, then asks the quota-summary endpoint first (`RetrieveUserQuotaSummary`). The Cloud Code path described below is kept in the code for tests only and is never used by the shipped app.
 
 For the quota summary, Cloud Code asks production (`cloudcode-pa`) first. When production's answer has all four shared-pool windows, that answer is used and the daily host (`daily-cloudcode-pa`) isn't asked. Otherwise, including when production fails or rejects the sign-in, Quotapus also asks the daily host and combines the two answers, because one host can leave out a whole pool (for example, return only the Claude meters). Production's answer wins where both report the same window. A window neither host reports shows **No data** for that refresh. Other Cloud Code requests try production first, then the daily endpoint after a network error or an error response other than a sign-in rejection.
 

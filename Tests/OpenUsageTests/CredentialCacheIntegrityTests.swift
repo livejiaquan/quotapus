@@ -230,7 +230,8 @@ final class AntigravityCredentialCacheIntegrityTests: XCTestCase {
             usageClient: AntigravityUsageClient(lsHTTP: http, http: http),
             discovery: LanguageServerDiscovery(processRunner: CredentialEmptyProcessRunner()),
             dbUsageScanner: AntigravityDbUsageScanner(conversationsDirectories: { ["/nonexistent-antigravity-tests"] }),
-            now: { fixedNow }
+            now: { fixedNow },
+            directCloudCode: true
         )
     }
 

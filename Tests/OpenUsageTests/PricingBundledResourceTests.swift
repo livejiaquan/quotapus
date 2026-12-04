@@ -40,12 +40,12 @@ final class PricingBundledResourceTests: XCTestCase {
             ("auto", 1.25), ("claude-4.5-sonnet-thinking", 3),
             ("claude-4.6-opus-max-thinking", 5), ("claude-4.6-opus-max-thinking-fast", 30),
             ("gpt-5.5-xhigh-fast", 12.5),
-            ("gpt-5.6-sol-ultra", 4), ("gpt-5.6-sol-ultra-fast", 8),
+            ("gpt-5.6-sol-ultra", 5), ("gpt-5.6-sol-ultra-fast", 10),
             ("gpt-6-astra", 10), ("gpt-6-astra-high", 10), ("gpt-6-astra-high-fast", 20),
             ("gpt-5.6-terra-high", 2), ("gpt-5.6-terra-high-fast", 4),
             ("gpt-5.6-luna", 0.2), ("gpt-5.6-luna-fast", 0.4),
             ("gemini-3.6-flash-high", 1.5), ("gemini-3.7-flash-high", 0.75),
-            ("grok-4-20-thinking", 2), ("grok-4.5", 2),
+            ("grok-4-20-thinking", 1.25), ("grok-4.5", 2),
             ("grok-4.5-fast-high", 4), ("grok-4.5-high-fast", 4),
             ("cursor-grok-4.5-high-fast", 4), ("cursor-grok-4.6-high", 2),
             ("cursor-grok-4.6-high-fast", 4), ("grok-4-6-xhigh", 2),
@@ -144,19 +144,16 @@ final class PricingBundledResourceTests: XCTestCase {
         XCTAssertEqual(fable.outputPerMillion, opus48.outputPerMillion * 2)
     }
 
-    /// Claude Sonnet 5: same API pool rates as Claude 4.6 Sonnet; thinking/effort slugs resolve to
-    /// one canonical entry.
+    /// Claude Sonnet 5: Anthropic kept the $2/$10 launch price as the standard price, below
+    /// Claude 4.6 Sonnet; thinking/effort slugs resolve to one canonical entry.
     func testClaudeSonnet5PricingAndAliases() throws {
         let pricing = Self.pricing
         let sonnet5 = try XCTUnwrap(pricing.resolve(model: "claude-sonnet-5-thinking-high"))
-        XCTAssertEqual(sonnet5.inputPerMillion, 3.0)
-        XCTAssertEqual(sonnet5.outputPerMillion, 15.0)
-        XCTAssertEqual(sonnet5.cacheWritePerMillion, 3.75)
-        XCTAssertEqual(sonnet5.cacheReadPerMillion, 0.3)
-
-        let sonnet46 = try XCTUnwrap(pricing.resolve(model: "claude-4.6-sonnet"))
-        XCTAssertEqual(sonnet5.inputPerMillion, sonnet46.inputPerMillion)
-        XCTAssertEqual(sonnet5.outputPerMillion, sonnet46.outputPerMillion)
+        XCTAssertEqual(sonnet5.inputPerMillion, 2.0)
+        XCTAssertEqual(sonnet5.outputPerMillion, 10.0)
+        XCTAssertEqual(sonnet5.cacheWritePerMillion, 2.5)
+        XCTAssertEqual(sonnet5.cacheReadPerMillion, 0.2, accuracy: 0.000_001)
+        XCTAssertEqual(pricing.resolve(model: "claude-sonnet-5"), sonnet5)
     }
 
     /// Claude Opus 5: standard Opus-tier rates from the supplement (no public catalog lists it yet),
@@ -178,7 +175,7 @@ final class PricingBundledResourceTests: XCTestCase {
         let opus48 = try XCTUnwrap(pricing.resolve(model: "claude-opus-4-8"))
         XCTAssertEqual(opus5.inputPerMillion, opus48.inputPerMillion)
         XCTAssertEqual(opus5.outputPerMillion, opus48.outputPerMillion)
-        XCTAssertEqual(opus5.fastMultiplier, opus48.fastMultiplier)
+        XCTAssertEqual(opus5.fastMultiplier, 2.0)
     }
 
     /// Claude logs signal fast mode with a `speed` field while the model stays `claude-opus-5`, so
@@ -320,8 +317,8 @@ final class PricingBundledResourceTests: XCTestCase {
     func testGPT56PricingAndAliases() throws {
         let pricing = Self.pricing
         let expectedRates: [(String, [Double])] = [
-            ("gpt-5.6-sol-ultra", [4, 5, 0.4, 20]),
-            ("gpt-5.6-sol-ultra-fast", [8, 10, 0.8, 40]),
+            ("gpt-5.6-sol-ultra", [5, 6.25, 0.5, 30]),
+            ("gpt-5.6-sol-ultra-fast", [10, 12.5, 1, 60]),
             ("gpt-6-astra", [10, 12.5, 1, 50]),
             ("gpt-6-astra-high", [10, 12.5, 1, 50]),
             ("gpt-6-astra-high-fast", [20, 25, 2, 100]),
@@ -367,8 +364,8 @@ final class PricingBundledResourceTests: XCTestCase {
         XCTAssertEqual(pricing.supplement.canonicalName(for: "gpt-6-sol-high-fast"), "gpt-6-sol-fast")
         XCTAssertEqual(pricing.resolve(model: "gpt-6-sol-high")?.cacheReadPerMillion, 0.2)
         XCTAssertEqual(pricing.resolve(model: "gpt-6.1-sol-high")?.cacheReadPerMillion, 0.1)
-        XCTAssertEqual(pricing.resolve(model: "gpt-5.6-sol")?.inputPerMillion, 4)
-        XCTAssertEqual(pricing.resolve(model: "gpt-5.6-sol")?.outputPerMillion, 20)
+        XCTAssertEqual(pricing.resolve(model: "gpt-5.6-sol")?.inputPerMillion, 5)
+        XCTAssertEqual(pricing.resolve(model: "gpt-5.6-sol")?.outputPerMillion, 30)
     }
 
     /// Opus 4.7/4.8 fast modes: Cursor's published rates (supplement overrides) win over the
@@ -386,8 +383,8 @@ final class PricingBundledResourceTests: XCTestCase {
         XCTAssertEqual(opus48Fast.outputPerMillion, opus47Fast.outputPerMillion / 3)
     }
 
-    /// GLM 5.2: the high/max effort slugs resolve to the shared entry (LiteLLM's Cloudflare listing);
-    /// no separate cache-write price, so cache writes bill at the input rate. Slugs outside the
+    /// GLM 5.2: the high/max effort slugs resolve to the supplement's Z.ai entry (the catalogs list
+    /// many resellers at other prices); cache writes bill at the input rate. Slugs outside the
     /// high/max allowlist stay unpriced.
     func testGLM52PricingAndAliases() throws {
         let pricing = Self.pricing

@@ -183,6 +183,8 @@ final class ClaudeResetClaimService: ResetClaimService {
 
     var isClaimable: Bool { provider.resetGrantsCheck?.status?.claimableGrantID != nil }
     var confirmDetail: String? { provider.resetGrantsCheck?.status?.confirmDetail }
+    var creditNames: [ResetCreditName] { provider.resetGrantsCheck?.status?.creditNames(now: Date()) ?? [] }
+    var claimTarget: ResetCreditName? { provider.resetGrantsCheck?.status?.claimTarget }
 
     /// Claude always spends `next_grant_id`, so the picked node's expiry is ignored.
     func claim(creditExpiringAt expiry: Date, redeemRequestID: String) async -> ResetClaimOutcome {

@@ -18,8 +18,9 @@ enum JSONLScanning {
     }
 
     /// Every `*.jsonl` regular file under `dir` (recursively), path-sorted so a keep-first dedup is
-    /// deterministic. Empty when `dir` can't be enumerated.
-    static func jsonlFiles(under dir: URL) -> [DiscoveredFile] {
+    /// deterministic (a plain `x.jsonl` sorts before its `x.jsonl.zst`). `includeCompressed` adds
+    /// zstd-compressed `*.jsonl.zst` logs. Empty when `dir` can't be enumerated.
+    static func jsonlFiles(under dir: URL, includeCompressed: Bool = false) -> [DiscoveredFile] {
         // `FileManager.enumerator` silently yields nothing when `dir` itself is a symlink.
         // Resolve first so the enumeration sees the real directory.
         let dir = dir.resolvingSymlinksInPath()
@@ -29,7 +30,8 @@ enum JSONLScanning {
         ) else { return [] }
         var files: [DiscoveredFile] = []
         for case let url as URL in enumerator {
-            guard url.pathExtension == "jsonl",
+            guard url.pathExtension == "jsonl"
+                    || (includeCompressed && url.lastPathComponent.hasSuffix(".jsonl.zst")),
                   let values = try? url.resourceValues(forKeys: Set(keys)),
                   values.isRegularFile == true
             else { continue }

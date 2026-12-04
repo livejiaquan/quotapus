@@ -174,6 +174,68 @@ class RemoteUsageExportTests(unittest.TestCase):
                 if old_claude is not None:
                     os.environ["CLAUDE_CONFIG_DIR"] = old_claude
 
+    def test_compressed_codex_sessions_count_once(self):
+        # Codex compresses sessions older than a week to `.jsonl.zst`; a session caught mid-compression
+        # (both files present) must count once.
+        if exporter.shutil.which("zstd") is None:
+            try:
+                from compression import zstd  # noqa: F401
+            except ImportError:
+                try:
+                    import zstandard  # noqa: F401
+                except ImportError:
+                    self.skipTest("no zstd reader on this machine")
+        with tempfile.TemporaryDirectory() as temporary:
+            old_home = os.environ.get("HOME")
+            old_codex = os.environ.pop("CODEX_HOME", None)
+            old_claude = os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            os.environ["HOME"] = temporary
+            try:
+                home = pathlib.Path(temporary)
+                folder = home / ".codex/sessions/2026/11/20"
+                folder.mkdir(parents=True)
+                when = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+                def rollout(tokens):
+                    return "".join(json.dumps(line) + "\n" for line in [
+                        {"timestamp": when, "type": "turn_context", "payload": {"model": "gpt-6.2-sol"}},
+                        {"timestamp": when, "type": "event_msg", "payload": {"type": "token_count", "info": {
+                            "last_token_usage": {"input_tokens": tokens, "output_tokens": 5},
+                            "total_token_usage": {"input_tokens": tokens, "output_tokens": 5}}}},
+                    ]).encode()
+
+                def compress(name, data):
+                    plain = folder / name
+                    plain.write_bytes(data)
+                    tool = exporter.shutil.which("zstd")
+                    if tool:
+                        subprocess.run([tool, "-q", "--rm", str(plain)], check=True)
+                    else:
+                        try:
+                            from compression import zstd
+                            packed = zstd.compress(data)
+                        except ImportError:
+                            import zstandard
+                            packed = zstandard.ZstdCompressor().compress(data)
+                        (folder / (name + ".zst")).write_bytes(packed)
+                        plain.unlink()
+
+                compress("rollout-old.jsonl", rollout(100))
+                compress("rollout-both.jsonl", rollout(7))
+                (folder / "rollout-both.jsonl").write_bytes(rollout(7))
+                (folder / "rollout-new.jsonl").write_bytes(rollout(40))
+                result = self.run_export()
+                self.assertEqual(sorted(event["input"] for event in result["codex"]), [7, 40, 100])
+            finally:
+                if old_home is None:
+                    os.environ.pop("HOME", None)
+                else:
+                    os.environ["HOME"] = old_home
+                if old_codex is not None:
+                    os.environ["CODEX_HOME"] = old_codex
+                if old_claude is not None:
+                    os.environ["CLAUDE_CONFIG_DIR"] = old_claude
+
     def test_probe_reports_which_log_folders_hold_logs(self):
         # Run exactly as the connection check does: the script on stdin with the probe flag prepended.
         with tempfile.TemporaryDirectory() as temporary:

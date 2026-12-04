@@ -162,6 +162,10 @@ actor SSHRemoteUsageClient {
         guard result.status == 0 else {
             throw SSHRemoteUsageError.commandFailed(Self.failureMessage(status: result.status, stderr: result.stderr))
         }
+        // A successful export can still note skipped files (compressed Codex sessions without zstd).
+        let note = String(decoding: result.stderr.prefix(1_024), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !note.isEmpty { AppLog.warn(.config, "remote usage \(device.name): \(note)") }
         return result.stdout
     }
 

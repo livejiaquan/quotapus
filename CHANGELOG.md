@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.1.0-beta.2
+
+### Bug Fixes
+- Antigravity: quotas show again with Antigravity 2.40 and later instead of "Open Antigravity to update" while the app is open. Antigravity moved its local access token from the command line to the process environment, and Quotapus now reads it from either place
+
+---
+
+### 中文說明
+
+**錯誤修正**
+- Antigravity：用 Antigravity 2.40 以後的版本時，App 明明開著卻顯示「Open Antigravity to update」，現在會正常顯示額度。Antigravity 把本機存取權杖從命令列參數改放到環境變數，Quotapus 現在兩個地方都會讀
+
+---
+
+**Full Changelog**: [v1.1.0-beta.1...v1.1.0-beta.2](https://github.com/livejiaquan/quotapus/compare/v1.1.0-beta.1...v1.1.0-beta.2)
+
+---
+
 ## v1.1.0-beta.1
 
 ### New Features

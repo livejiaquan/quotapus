@@ -158,13 +158,18 @@ final class AntigravityProvider: ProviderRuntime {
 
     // MARK: - Language server
 
+    /// Where Antigravity 2.40+ puts the language server's CSRF token instead of argv; `agy` is checked
+    /// for it too.
+    static let csrfEnvKeys = ["ANTIGRAVITY_SERVER_CSRF_TOKEN"]
+
     private func probeLS(processName: String, markers: [String], csrfFlag: String, portFlag: String?) async -> StrategyResult? {
         let discovery = self.discovery
         let options = LanguageServerDiscovery.Options(
             processName: processName,
             markers: markers,
             csrfFlag: csrfFlag,
-            portFlag: portFlag
+            portFlag: portFlag,
+            csrfEnvKeys: Self.csrfEnvKeys
         )
         guard let discovered = await loadOffMainActor({ discovery.discover(options) }) else { return nil }
 

@@ -5,8 +5,9 @@ import Foundation
 ///
 /// This is a native Swift port of the Tauri host's `ls.discover`: scan `ps` for the process, match it by
 /// name + marker flags, pull `--csrf_token` / `--extension_server_port` from its argv, and read its
-/// listening TCP ports via `lsof`. All work is blocking subprocess I/O, so call `discover` off the main
-/// actor (e.g. via `loadOffMainActor`).
+/// listening TCP ports via `lsof`. Builds that no longer put the token in argv (Antigravity 2.40+) pass it
+/// in the process environment instead, read through `ProcessEnvironmentReading`. All work is blocking
+/// subprocess I/O, so call `discover` off the main actor (e.g. via `loadOffMainActor`).
 struct LanguageServerDiscovery: Sendable {
     struct Options: Sendable {
         /// Executable name to match (e.g. `language_server`, `agy`).
@@ -18,6 +19,8 @@ struct LanguageServerDiscovery: Sendable {
         var csrfFlag: String
         /// Optional flag carrying an HTTP fallback port (e.g. `--extension_server_port`).
         var portFlag: String?
+        /// Environment variables that carry the CSRF token when argv doesn't, tried in order.
+        var csrfEnvKeys: [String] = []
     }
 
     struct Result: Sendable {
@@ -28,6 +31,7 @@ struct LanguageServerDiscovery: Sendable {
     }
 
     var processRunner: ProcessRunning = SystemProcessRunner()
+    var environmentReader: ProcessEnvironmentReading = SysctlProcessEnvironmentReader()
 
     func discover(_ options: Options) -> Result? {
         guard let psOutput = try? processRunner.run(
@@ -49,12 +53,13 @@ struct LanguageServerDiscovery: Sendable {
         let lsofPath = ["/usr/sbin/lsof", "/usr/bin/lsof"].first { FileManager.default.fileExists(atPath: $0) }
 
         for candidate in candidates {
-            let csrf: String
-            if options.csrfFlag.trimmingCharacters(in: .whitespaces).isEmpty {
-                csrf = ""
-            } else if let value = Self.extractFlag(command: candidate.command, flag: options.csrfFlag) {
-                csrf = value
-            } else {
+            let environmentReader = self.environmentReader
+            guard let csrf = Self.resolveCSRF(
+                command: candidate.command,
+                options: options,
+                environment: { environmentReader.environment(pid: candidate.pid) }
+            ) else {
+                AppLog.warn(.subprocess, "ls discover: \(options.processName) pid=\(candidate.pid) has no CSRF token in its arguments or environment; skipping")
                 continue
             }
 
@@ -84,6 +89,24 @@ struct LanguageServerDiscovery: Sendable {
     }
 
     // MARK: - Pure helpers (port of the Rust host logic; unit-tested directly)
+
+    /// The CSRF token for a candidate: the argv flag first (older builds), then the environment keys
+    /// (newer builds). A process with neither a flag nor env keys configured needs no token (""). Nil
+    /// means a token is required but none was found. The environment is only read when argv has nothing.
+    static func resolveCSRF(command: String, options: Options, environment: () -> [String: String]?) -> String? {
+        let flag = options.csrfFlag.trimmingCharacters(in: .whitespaces)
+        if !flag.isEmpty, let value = extractFlag(command: command, flag: flag)?.nilIfEmpty {
+            return value
+        }
+        if !options.csrfEnvKeys.isEmpty, let env = environment() {
+            for key in options.csrfEnvKeys {
+                if let value = env[key]?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty {
+                    return value
+                }
+            }
+        }
+        return flag.isEmpty ? "" : nil
+    }
 
     /// Parse `ps -ax -o pid=,command=` output into the candidates that match the process + markers,
     /// sorted by marker rank (exact flag match before path-substring match).
